@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+export TERM=vt100 PATH=/usr/sbin:/usr/bin:/sbin:/bin
+for node in 6af8800.usb 6a00000.usb; do
+ file=/sys/bus/platform/devices/$node/power/control
+ if [ -w "$file" ]; then echo on >"$file" || :; fi
+done
+while [ ! -c /dev/ttyGS0 ]; do sleep 1; done
+echo "x2: starting USB console" >/dev/kmsg
+exec /usr/bin/setsid --fork --wait --ctty /usr/local/sbin/x2-login </dev/ttyGS0 >/dev/ttyGS0 2>&1

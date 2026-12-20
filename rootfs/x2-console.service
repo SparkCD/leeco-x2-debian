@@ -1,0 +1,15 @@
+[Unit]
+Description=LeEco X2 USB serial login
+DefaultDependencies=no
+After=systemd-remount-fs.service systemd-tmpfiles-setup-dev.service
+Before=shutdown.target
+Conflicts=shutdown.target
+StartLimitIntervalSec=0
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/x2-console
+Restart=always
+RestartSec=2
+KillMode=control-group
+[Install]
+WantedBy=multi-user.target

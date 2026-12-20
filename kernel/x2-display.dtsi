@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: GPL-2.0-only
+&rpm_requests {
+ regulators {
+  x2_l14: l14 { regulator-name = "x2_l14"; regulator-min-microvolt = <1800000>; regulator-max-microvolt = <1800000>; regulator-allow-set-load; };
+  x2_l2: l2 {
+   regulator-name = "x2_l2";
+   regulator-min-microvolt = <1250000>;
+   regulator-max-microvolt = <1250000>;
+   regulator-allow-set-load;
+  };
+  x2_l22: l22 {
+   regulator-name = "x2_l22";
+   regulator-min-microvolt = <3300000>;
+   regulator-max-microvolt = <3300000>;
+   regulator-allow-set-load;
+  };
+ };
+};
+&tlmm {
+ x2_te: te-state {
+  pins = "gpio10";
+  function = "mdp_vsync";
+  drive-strength = <2>;
+  bias-pull-down;
+ };
+ x2_irq: touch-irq-state {
+  pins = "gpio125";
+  function = "gpio";
+  bias-pull-up;
+  input-enable;
+ };
+};
+&blsp2_i2c6 {
+ status = "okay";
+ clock-frequency = <400000>;
+ touchscreen@4b {
+  compatible = "syna,rmi4-i2c";
+  reg = <0x4b>;
+  #address-cells = <1>;
+  #size-cells = <0>;
+  interrupts-extended = <&tlmm 125 IRQ_TYPE_LEVEL_LOW>;
+  pinctrl-names = "default";
+  pinctrl-0 = <&x2_irq>;
+  vdd-supply = <&x2_l22>;
+  vio-supply = <&vreg_s4a_1p8>;
+  reset-gpios = <&tlmm 89 GPIO_ACTIVE_LOW>;
+  syna,reset-delay-ms = <200>;
+  syna,startup-delay-ms = <200>;
+  rmi4-f01@1 { reg = <1>; syna,nosleep-mode = <1>; };
+  rmi4-f12@12 {
+   reg = <0x12>;
+   syna,sensor-type = <1>;
+   touchscreen-x-mm = <68>;
+   touchscreen-y-mm = <121>;
+  };
+ };
+};
+&pmi8994_wled {
+ status = "okay";
+ /delete-property/ qcom,cabc;
+ qcom,num-strings = <2>;
+ qcom,current-limit-microamp = <20000>;
+ qcom,ovp-millivolt = <29500>;
+ default-brightness = <480>;
+};
+&mdp { status = "okay"; };
+&mdss { status = "okay"; };
+&mdss_dsi0_phy { vcca-supply = <&vreg_l28a_0p925>; status = "okay"; };
+&mdss_dsi1_phy { vcca-supply = <&vreg_l28a_0p925>; status = "okay"; };
+&mdss_dsi0 {
+ status = "okay";
+ vdda-supply = <&x2_l2>;
+ vddio-supply = <&x2_l14>;
+ vcca-supply = <&vreg_l28a_0p925>;
+ qcom,dual-dsi-mode;
+ qcom,master-dsi;
+ panel@0 {
+  compatible = "leeco,x2-truly-pvt";
+  reg = <0>;
+  reset-gpios = <&tlmm 8 GPIO_ACTIVE_LOW>;
+  pinctrl-names = "default";
+  pinctrl-0 = <&x2_te>;
+  backlight = <&pmi8994_wled>;
+  ports {
+   #address-cells = <1>;
+   #size-cells = <0>;
+   port@0 { reg = <0>; left_in: endpoint { remote-endpoint = <&mdss_dsi0_out>; }; };
+   port@1 { reg = <1>; right_in: endpoint { remote-endpoint = <&mdss_dsi1_out>; }; };
+  };
+ };
+};
+&mdss_dsi1 {
+ status = "okay";
+ vdda-supply = <&x2_l2>;
+ vddio-supply = <&x2_l14>;
+ vcca-supply = <&vreg_l28a_0p925>;
+ qcom,dual-dsi-mode;
+ assigned-clock-parents = <&mdss_dsi0_phy DSI_BYTE_PLL_CLK>, <&mdss_dsi0_phy DSI_PIXEL_PLL_CLK>;
+};
+&mdss_dsi0_out { data-lanes = <0 1 2 3>; remote-endpoint = <&left_in>; };
+&mdss_dsi1_out { data-lanes = <0 1 2 3>; remote-endpoint = <&right_in>; };

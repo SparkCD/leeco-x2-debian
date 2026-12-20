@@ -1,0 +1,26 @@
+#!/bin/sh
+export PATH=/bin:/sbin
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+fail() {
+ echo "x2: root unavailable $*" >/dev/kmsg
+ sleep 4
+ /bin/x2-recovery
+ while :; do sleep 30; done
+}
+target=@ROOT_PARTUUID@
+for n in $(seq 1 30); do
+ for u in /sys/class/block/sd*/uevent; do
+  [ -f "$u" ] && grep -qx "PARTUUID=$target" "$u" && grep -qx 'PARTNAME=system' "$u" || continue
+  dev=/dev/$(sed -n 's/^DEVNAME=//p' "$u")
+  break 2
+ done
+ sleep 1
+done
+[ -b "$dev" ] || fail partition
+mount -t ext4 -o rw,noatime,errors=remount-ro "$dev" /newroot || fail mount
+test -x /newroot/usr/lib/systemd/systemd && test -f /newroot/etc/x2-debian || fail rootfs
+echo "x2: switching to Debian on $dev" >/dev/kmsg
+for fs in proc sys dev; do mount -o move /$fs /newroot/$fs || fail "$fs"; done
+exec switch_root /newroot /sbin/init

@@ -1,0 +1,13 @@
+/work/
+/out/
+*.img
+*.bin
+*.zip
+*.elf
+*.hash
+*.log
+*.tar*
+*.deb
+*.partial
+__pycache__/
+.env*

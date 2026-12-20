@@ -1,0 +1,18 @@
+#!/bin/sh
+export PATH=/bin
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+report() {
+ echo "X2_PROBE_READY"
+ busybox uname -r
+ busybox cat /proc/fb /sys/class/input/input*/name
+ for f in /sys/class/block/sd*/uevent; do
+  [ -f "$f" ] || continue
+  grep -qx 'PARTNAME=system' "$f" && busybox cat "$f"
+ done
+}
+sleep 3
+report >/dev/console
+while [ ! -c /dev/ttyGS0 ]; do sleep 1; done
+while :; do report >/dev/ttyGS0; sleep 5; done

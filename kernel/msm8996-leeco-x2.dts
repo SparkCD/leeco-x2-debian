@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-2.0-only
+// LeEco Le Max 2 PVT. Regulator definitions adapted from msm8996-oneplus-common.dtsi.
+// Copyright (c) 2022, Harry Austen <hpausten@protonmail.com>
+/dts-v1/;
+#include "msm8996.dtsi"
+#include "pm8994.dtsi"
+#include "pmi8994.dtsi"
+#include "pmi8996.dtsi"
+
+/ {
+	model = "LeEco Le Max 2 (X2 PVT)";
+	compatible = "leeco,x2", "qcom,msm8996";
+	chassis-type = "handset";
+	qcom,board-id = <8 0x2e>;
+	qcom,msm-id = <246 0x30001>;
+
+	chosen { };
+	reserved-memory {
+		// Keep bootloader display DMA away from Linux pages.
+		splash@83400000 { reg = <0 0x83400000 0 0x2400000>; no-map; };
+		splash@b1c00000 { reg = <0 0xb1c00000 0 0x2400000>; no-map; };
+	};
+};
+
+// The downstream ramoops buffer uses the first half of the upstream MBA area.
+// Never enable modem remoteproc with this layout.
+&mba_mem {
+	compatible = "ramoops";
+	record-size = <0x10000>;
+	console-size = <0x40000>;
+	pmsg-size = <0x20000>;
+	reg = <0 0x91500000 0 0x100000>;
+};
+
+/ {
+	reserved-memory {
+		reserved@91600000 { reg = <0 0x91600000 0 0x100000>; no-map; };
+	};
+};
+
+&rpm_requests {
+	regulators {
+		compatible = "qcom,rpm-pm8994-regulators";
+		vreg_s4a_1p8: s4 {
+			regulator-name = "vreg_s4a_1p8";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+			regulator-always-on;
+		};
+		vreg_l12a_1p8: l12 {
+			regulator-name = "vreg_l12a_1p8";
+			regulator-min-microvolt = <1800000>;
+			regulator-max-microvolt = <1800000>;
+			regulator-allow-set-load;
+		};
+		vreg_l20a_2p95: l20 {
+			regulator-name = "vreg_l20a_2p95";
+			regulator-min-microvolt = <2950000>;
+			regulator-max-microvolt = <2950000>;
+			regulator-allow-set-load;
+		};
+		vreg_l24a_3p075: l24 {
+			regulator-name = "vreg_l24a_3p075";
+			regulator-min-microvolt = <3075000>;
+			regulator-max-microvolt = <3075000>;
+		};
+		vreg_l25a_1p2: l25 {
+			regulator-name = "vreg_l25a_1p2";
+			regulator-min-microvolt = <1200000>;
+			regulator-max-microvolt = <1200000>;
+			regulator-allow-set-load;
+			regulator-always-on;
+		};
+		vreg_l28a_0p925: l28 {
+			regulator-name = "vreg_l28a_0p925";
+			regulator-min-microvolt = <925000>;
+			regulator-max-microvolt = <925000>;
+			regulator-allow-set-load;
+		};
+	};
+};
+
+&hsusb_phy1 {
+	vdd-supply = <&vreg_l28a_0p925>;
+	vdda-pll-supply = <&vreg_l12a_1p8>;
+	vdda-phy-dpdm-supply = <&vreg_l24a_3p075>;
+	status = "okay";
+};
+
+&usb3 { status = "okay"; };
+
+&usb3_dwc3 {
+	dr_mode = "peripheral";
+	phys = <&hsusb_phy1>;
+	phy-names = "usb2-phy";
+	maximum-speed = "high-speed";
+};
+
+&ufsphy {
+	vdda-phy-supply = <&vreg_l28a_0p925>;
+	vdda-pll-supply = <&vreg_l12a_1p8>;
+	status = "okay";
+};
+
+&ufshc {
+	vcc-supply = <&vreg_l20a_2p95>;
+	vccq-supply = <&vreg_l25a_1p2>;
+	vccq2-supply = <&vreg_s4a_1p8>;
+	vcc-max-microamp = <600000>;
+	vccq-max-microamp = <450000>;
+	vccq2-max-microamp = <450000>;
+	lanes-per-direction = <1>;
+	status = "okay";
+};

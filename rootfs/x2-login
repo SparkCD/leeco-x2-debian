@@ -1,0 +1,5 @@
+#!/bin/sh
+stty sane clocal -hupcl 115200 rows 32 cols 100
+echo "x2: USB login ready" >/dev/kmsg
+cat /etc/issue
+exec /usr/bin/login
