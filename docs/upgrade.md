@@ -2,6 +2,10 @@
 
 **已安装 Debian 时，升级只需替换 boot 和本次新增的匹配模块。不要重建 system，也不要使用 9008 全量回退来测试内核。** 所有写入之前先测试临时镜像。
 
+## v2 新增检查
+
+先按[固件说明](v2.md)准备 out/firmware。沿用已有编译树前核对 .config，脚本只在没有 .config 时复制仓库默认配置。建议为不同构建分配不同的 LOCALVERSION。编译完成后，按 out/kernel.release 中的完整版本号将 out/x2_fg.ko 另存到目标系统 /usr/local/lib/x2-battery/对应版本/x2_fg.ko。保留旧模块，禁止强制加载。测试版应有 PCIe、ATH10K_PCI、MAC80211 和 CFG80211。升级时用自己设备的 PARTUUID。edl 模式只适合公开 9008 包对应的固定布局。
+
 ## 1. 固定已知可用的版本
 
 在手机 USB 串口记录 uname -a、cat /proc/cmdline、findmnt /、ls /lib/modules、dmesg 和 systemctl --failed。将原始日志放在私有目录，分享前删除设备标识。查清实际 system PARTUUID 与已知可启动的 recovery。运行 `sync; systemctl reboot --reboot-argument=recovery`。
@@ -49,7 +53,7 @@ export K="$WORK/linux-$VERSION"
 | drivers/input/rmi4/rmi_i2c.c | 若新驱动已管理 reset-gpios，避免重复申请或复位。观察 F12 中断 |
 | drivers/gpu/drm/msm/disp/dpu1/catalog/dpu_1_7_msm8996.h | 检查 CTL_0、CTL_2 和双屏资源分配机制。该文件改动会影响相同 SoC 的其他板 |
 | drivers/gpu/drm/panel/Makefile 与 panel-x2.c | DRM panel API、prepare_prev_first、双 DSI 设备注册、DCS 发送及休眠顺序 |
-| 三份 DTS 源文件 | 检查 msm8996.dtsi、PMIC、供电、interconnect、PHY 时钟、pinctrl 和 graph 端点标签是否变更 |
+| 五份 DTS 源文件 | 检查 msm8996.dtsi、PMIC、供电、interconnect、PHY 时钟、pinctrl 和 graph 端点标签是否变更 |
 
 手动移植参考流程。只在干净的新版本源码树执行。可用独立的本地 git 临时仓库仅跟踪待迁移的文件，不要把整个内核仓库推入此项目。
 
@@ -82,7 +86,7 @@ make -s -C "$K" kernelrelease
 bash tools/kernel.sh
 ```
 
-检查 CONFIG_LOCALVERSION，建议给测试版独立后缀。USB gadget、QUSB2、时钟、互连、UFS PHY、SCSI、ext4、DRM DPU、DSI、面板、WLED、I²C、RMI4、evdev 和串口登录依赖需要内建。现有 initramfs 不加载模块。若新增非引导必需模块，先检查磁盘空间，再将其安装到暂存目录：
+检查 CONFIG_LOCALVERSION，建议给测试版独立后缀。USB gadget、QUSB2、时钟、互连、UFS PHY、SCSI、ext4、DRM DPU、DSI、面板、WLED、I²C、RMI4、evdev 和串口登录依赖需要内建。现有 initramfs 只携带无线固件，不加载内核模块。若新增非引导必需模块，先检查磁盘空间，再将其安装到暂存目录：
 
 ```bash
 make -C "$K" -j"$JOBS" modules

@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: GPL-2.0-only
+#include <dt-bindings/pinctrl/qcom,pmic-gpio.h>
+/ {
+ x2_rome: regulator-rome {
+  compatible = "regulator-fixed";
+  regulator-name = "rome-vreg";
+  regulator-min-microvolt = <3300000>;
+  regulator-max-microvolt = <3300000>;
+  pinctrl-names = "default";
+  pinctrl-0 = <&bt_off &rome_pin &wifi_sleep_clk>;
+  gpio = <&pm8994_gpios 9 GPIO_ACTIVE_HIGH>;
+  enable-active-high;
+  startup-delay-us = <15000>;
+ };
+ x2_wifi: regulator-wlan {
+  compatible = "regulator-fixed";
+  regulator-name = "wlan-en";
+  vin-supply = <&x2_strap>;
+  pinctrl-names = "default";
+  pinctrl-0 = <&wifi_pin>;
+  gpio = <&pm8994_gpios 8 GPIO_ACTIVE_HIGH>;
+  enable-active-high;
+  startup-delay-us = <10000>;
+ };
+};
+&rpm_requests {
+ regulators {
+  s3 { regulator-name = "vreg_s3a_1p3"; regulator-min-microvolt = <1300000>; regulator-max-microvolt = <1300000>; regulator-always-on; };
+  l30 { regulator-name = "vreg_l30a_1p8"; regulator-min-microvolt = <1800000>; regulator-max-microvolt = <1800000>; regulator-always-on; };
+  l18 { regulator-name = "wlan-ant-switch"; regulator-min-microvolt = <2700000>; regulator-max-microvolt = <2700000>; regulator-always-on; };
+ };
+};
+&pm8994_gpios {
+ rome_pin: rome-state {
+  pins = "gpio9"; function = PMIC_GPIO_FUNC_NORMAL;
+  power-source = <PM8994_GPIO_VPH>; output-low;
+  qcom,drive-strength = <PMIC_GPIO_STRENGTH_LOW>;
+  bias-disable;
+ };
+ wifi_pin: wifi-state {
+  pins = "gpio8"; function = PMIC_GPIO_FUNC_NORMAL;
+  power-source = <PM8994_GPIO_S4>;
+  qcom,drive-strength = <PMIC_GPIO_STRENGTH_LOW>;
+  bias-disable; output-low;
+ };
+};
+&tlmm {
+ wifi_strap: wifi-strap-state {
+  pins = "gpio46"; function = "gpio"; drive-strength = <16>; bias-pull-up;
+ };
+};
+&pcie0 {
+ perst-gpios = <&tlmm 35 GPIO_ACTIVE_LOW>;
+ wake-gpios = <&tlmm 37 GPIO_ACTIVE_HIGH>;
+ vddpe-3v3-supply = <&x2_wifi>;
+ vdda-supply = <&vreg_l28a_0p925>;
+ status = "okay";
+};
+&pcie_phy {
+ vdda-phy-supply = <&vreg_l28a_0p925>;
+ vdda-pll-supply = <&vreg_l12a_1p8>;
+ status = "okay";
+};
+&pm8994_gpios {
+ wifi_sleep_clk: wifi-sleep-clk-state {
+  pins = "gpio18"; function = PMIC_GPIO_FUNC_FUNC2;
+  power-source = <PM8994_GPIO_S4>;
+  qcom,drive-strength = <PMIC_GPIO_STRENGTH_MED>;
+  bias-disable; output-enable;
+ };
+};
+/ {
+ x2_strap: regulator-strap {
+  compatible = "regulator-fixed";
+  regulator-name = "wlan-bootstrap";
+  pinctrl-names = "default";
+  pinctrl-0 = <&wifi_strap>;
+  vin-supply = <&x2_rome>;
+  gpio = <&tlmm 46 GPIO_ACTIVE_HIGH>;
+  enable-active-high;
+  startup-delay-us = <12000>;
+ };
+};
+&pcie0 {
+ assigned-clocks = <&gcc PCIE_AUX_CLK_SRC>;
+ assigned-clock-rates = <1010526>;
+};
+&pm8994_gpios {
+ bt_off: bt-off-state {
+  pins = "gpio19"; function = PMIC_GPIO_FUNC_NORMAL;
+  power-source = <PM8994_GPIO_S4>;
+  qcom,drive-strength = <PMIC_GPIO_STRENGTH_LOW>;
+  bias-pull-down; output-low;
+ };
+};

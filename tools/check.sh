@@ -2,13 +2,13 @@
 # No phone, credentials or network required.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-for f in tools/*.sh desktop/*.sh; do bash -n "$f"; done
-for f in rootfs/x2-console rootfs/x2-login initramfs/init.in initramfs/probe; do sh -n "$f"; done
+for f in tools/*.sh desktop/*.sh desktop/v2/*.sh; do bash -n "$f"; done
+for f in rootfs/x2-console rootfs/x2-login initramfs/init.in initramfs/init.9008 initramfs/probe desktop/v2/x2-reconnect desktop/v2/x2-battery desktop/v2/session; do sh -n "$f"; done
 python3 - <<'PY'
 from pathlib import Path
 import re,ast,subprocess
 from xml.etree import ElementTree
-for p in [*Path('tools').glob('*.py'),Path('desktop/home.py')]:
+for p in [*Path('tools').glob('*.py'),Path('desktop/home.py'),Path('desktop/v2/x2-wifi')]:
     ast.parse(p.read_text())
 for p in [*Path('.').glob('*.md'),*Path('docs').glob('*.md')]:
     for u in re.findall(r'\]\(([^)]+)\)',p.read_text()):

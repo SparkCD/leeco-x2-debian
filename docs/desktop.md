@@ -2,7 +2,7 @@
 
 ## 安装桌面
 
-目标是一个能在本机 4 GiB system 上离线装完、无需 GPU 固件的普通用户会话。桌面使用 Xfce，显示走 Xorg modesetting，触摸走 libinput，键盘是 Onboard。主屏幕用 GTK3 写成，源码见 [home.py](../desktop/home.py)。输入框是一次性测试区域，不会将内容存成文件。
+以下记录早期软件渲染桌面及触摸排障。当前安装脚本已集成[桌面版 v2](v2.md)，需先准备固件、电量模块和软件包。桌面使用 Xfce，显示走 Xorg modesetting，触摸走 libinput，键盘是 Onboard。主屏幕用 GTK3 写成，源码见 [home.py](../desktop/home.py)。输入框是一次性测试区域，不会将内容存成文件。
 
 完成 [基础系统](reproduce.md) 后，确认 /var/tmp/x2-desktop 存在且只有本次可信的文件。对比主机生成的 desktop.tar 与恢复环境中传入文件的校验值。临时目录需由 root 拥有，禁止其他用户写。请在手机的 Debian USB root 终端操作。
 
@@ -25,7 +25,7 @@ journalctl -b -u x2-first-setup -u x2-desktop --no-pager -n 40
 systemctl is-enabled x2-desktop
 ```
 
-setup.sh 只适用于干净的初装环境。已有 x2 账户、家目录、显示配置或服务时会退出。它会创建普通账户 x2，启动图形会话时不要求口令，能拿到手机的人可以使用该账户。root 仍需在 USB 串口输入密码。默认关闭 X11 TCP 监听，每次启动生成新的 Xauthority。面板放大 2 倍，关闭合成，启用中文界面和单击打开文件。未安装拼音输入法。
+setup.sh 只适用于干净的初装环境。已有 x2 账户、家目录、显示配置或服务时会退出。它会创建普通账户 x2，启动图形会话时不要求口令，能拿到手机的人可以使用该账户。root 仍需在 USB 串口输入密码。默认关闭 X11 TCP 监听，每次启动生成新的 Xauthority。面板放大 2 倍，关闭 Xfwm 内置合成，v2 由 Picom 接管，启用中文界面和单击打开文件。未安装拼音输入法。
 
 原机使用 280 个初始包并补装三个键盘依赖。现在 [packages](../desktop/packages) 已将其合并，APT 解析出的总数随根目录和镜像版本变化。原 283 个文件的 SHA-256 留在 [versions.sha256](../desktop/versions.sha256) 用于查版本。新包以签名仓库和本次生成的 SHA256SUMS 为准。若恢复的是旧命令行快照，建议用与其基线一致的 chroot 解析依赖，尤其检查 systemd-sysv。原机最初只配置了 /sbin/init 链接。若安装报告缺包，不要强制跳过依赖。
 

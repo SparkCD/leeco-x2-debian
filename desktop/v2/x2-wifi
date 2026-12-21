@@ -1,0 +1,127 @@
+#!/usr/bin/python3
+import os
+os.environ.setdefault("GDK_SCALE","2")
+import gi, subprocess, os, threading
+gi.require_version("Gtk","3.0")
+from gi.repository import Gtk,GLib,Gio,Gdk
+env=dict(os.environ,LC_ALL="C.UTF-8")
+def nm(*args):
+    return subprocess.check_output(["nmcli","-t","-e","no",*args],env=env,stderr=subprocess.DEVNULL,timeout=32,text=True).splitlines()
+def key(b):
+    subprocess.Popen(["/usr/local/bin/x2-keyboard",b],stdout=subprocess.DEVNULL)
+def scan():
+    rows.clear()
+    status.set_text("正在搜索附近的网络…")
+    def work():
+        try:
+            data=nm("-f","IN-USE,SIGNAL,SECURITY,SSID","device","wifi","list","--rescan","yes")
+            GLib.idle_add(show,data)
+        except Exception: GLib.idle_add(status.set_text,"扫描失败，请检查无线开关")
+    threading.Thread(target=work,daemon=True).start()
+def show(data):
+    seen=set()
+    selected=""
+    for line in data:
+        if line.count(":")<3: continue
+        used,power,sec,name=line.split(":",3)
+        if not name or (name,sec) in seen: continue
+        seen.add((name,sec))
+        if used=="*": selected=name
+        rows.append([name,sec,power+"%",used=="*"])
+    status.set_text("已连接  "+selected if selected else ("轻触网络名称，输入密码" if seen else "未发现网络，请稍后刷新"))
+def connect(name,sec,pwd):
+    try:
+        V=GLib.Variant
+        bus=Gio.bus_get_sync(Gio.BusType.SYSTEM,None)
+        service='org.freedesktop.NetworkManager'
+        root='/org/freedesktop/NetworkManager'
+        def call(method,args):
+            return bus.call_sync(service,root,service,method,args,None,0,18000,None).unpack()
+        dev=nm('-f','DEVICE,TYPE','device','status')
+        iface=next(x.split(':')[0] for x in dev if x.endswith(':wifi'))
+        device=call('GetDeviceByIpIface',V('(s)',(iface,)))[0]
+        settings={'connection':{'type':V('s','802-11-wireless'),'id':V('s',name),'permissions':V('as',['user:x2:'])},
+                  '802-11-wireless':{'ssid':V('ay',name.encode()),'mode':V('s','infrastructure'),'powersave':V('u',2)}}
+        if sec and sec!='--':
+            settings['802-11-wireless-security']={'key-mgmt':V('s','sae' if 'WPA3' in sec and 'WPA2' not in sec else 'wpa-psk'),'psk':V('s',pwd)}
+        profile,active,info=call('AddAndActivateConnection2',V('(a{sa{sv}}ooa{sv})',(settings,device,'/',{'persist':V('s','memory')})))
+        import time
+        for _ in range(35):
+            time.sleep(1)
+            if nm('-g','GENERAL.STATE','device','show',iface)[0].startswith('100 '):
+                if '*' + ':' + name in nm('-f','IN-USE,SSID','device','wifi','list','--rescan','no'):
+                    bus.call_sync(service,profile,service+'.Settings.Connection','Save',None,None,0,8000,None)
+                    GLib.idle_add(scan)
+                    return
+        GLib.idle_add(status.set_text,'连接超时，请检查密码后重试')
+    except GLib.Error as e:
+        GLib.idle_add(status.set_text,'无法连接，请检查网络权限和密码')
+        print(Gio.DBusError.get_remote_error(e),flush=True)
+    except Exception:
+        GLib.idle_add(status.set_text,'连接中断，请刷新后重试')
+def select(view,path,col):
+    name,sec,_,used=rows[path]
+    if used:
+        status.set_text("已连接  "+name)
+        return
+    if '802.1X' in sec or 'WEP' in sec or 'OWE' in sec:
+        status.set_text('此网络需要高级配置，请使用 nmtui')
+        return
+    d=Gtk.Dialog(title='连接 Wi-Fi',transient_for=w,modal=True)
+    d.add_buttons("取消",0,"连接",1)
+    box=d.get_content_area()
+    box.set_border_width(20)
+    box.set_spacing(15)
+    box.add(Gtk.Label(label=name))
+    pwd=Gtk.Entry(visibility=False,placeholder_text='输入 Wi-Fi 密码',width_chars=21)
+    secure=sec not in ('','--')
+    if secure:
+        box.add(pwd)
+        pwd.connect('activate',lambda *_:d.response(1))
+        pwd.connect('button-press-event',lambda *_:key('Show'))
+        key('Show')
+    else: box.add(Gtk.Label(label='开放网络，连接前请确认可信'))
+    d.show_all()
+    ok=d.run()
+    password=pwd.get_text()
+    pwd.set_text('')
+    d.destroy()
+    key('Hide')
+    if ok==1:
+        if secure and not password:
+            status.set_text('请输入密码')
+            return
+        status.set_text('正在连接  '+name)
+        threading.Thread(target=connect,args=(name,sec,password),daemon=True).start()
+w=Gtk.Window(title="Wi-Fi")
+w.connect("destroy",Gtk.main_quit)
+css=Gtk.CssProvider()
+css.load_from_data(b'* {font: 18px Sans;} button,entry {padding:12px;} treeview {padding:10px;}')
+Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),css,600)
+box=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=16)
+box.set_border_width(20)
+w.add(box)
+status=Gtk.Label(label="Wi-Fi",xalign=0,wrap=True)
+box.pack_start(status,False,False,0)
+rows=Gtk.ListStore(str,str,str,bool)
+view=Gtk.TreeView(model=rows,activate_on_single_click=True)
+for i,title in enumerate(['网络','安全','信号']):
+    cell=Gtk.CellRendererText(ypad=22,ellipsize=3)
+    col=Gtk.TreeViewColumn(title,cell,text=i)
+    col.set_expand(i==0)
+    if not i: col.set_max_width(360)
+    view.append_column(col)
+view.connect('row-activated',select)
+scroll=Gtk.ScrolledWindow()
+scroll.add(view)
+box.pack_start(scroll,True,True,0)
+bar=Gtk.Box(spacing=15,homogeneous=True)
+box.pack_start(bar,False,False,0)
+for title,action in [('刷新',lambda _:scan()),('返回',lambda _:w.destroy())]:
+    b=Gtk.Button(label=title)
+    b.connect('clicked',action)
+    bar.add(b)
+w.maximize()
+w.show_all()
+scan()
+Gtk.main()

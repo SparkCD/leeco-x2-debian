@@ -1,0 +1,11 @@
+[Unit]
+Description=X2 read-only battery capacity
+ConditionPathExists=/usr/local/lib/x2-battery/%v/x2_fg.ko
+ConditionPathExists=!/sys/class/power_supply/BAT0
+Before=x2-desktop.service
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/insmod /usr/local/lib/x2-battery/%v/x2_fg.ko
+RemainAfterExit=yes
+[Install]
+WantedBy=multi-user.target

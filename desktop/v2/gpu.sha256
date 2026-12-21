@@ -1,0 +1,7 @@
+3124b0c8cf84fd6db5cb063b37c51386dc64b5416c4ba2713e12106d9ffa5daf  usr/lib/firmware/qcom/a530v3_gpmu.fw2
+7ab3cd917e1f875f6a8387f8bc5efcf11ce9c88542ef2fc3cbda7d4b7b163286  usr/lib/firmware/qcom/a530_pfp.fw
+6419f35956ec7307af83723fedfba752520bacd8389eda0d0120e185e4cb1d3f  usr/lib/firmware/qcom/a530_pm4.fw
+32a85cba3e1fe377cb34a06dea0c68b9a33fb1d123a3cac9d3d11529b46b90ff  usr/lib/firmware/qcom/msm8996/leeco-x2/a530_zap.mbn
+9a53bb093b881ddf2fb875017c9891fd64d302df7c08a7fd0ddeb475f29d80a9  usr/local/bin/x2-eglinfo
+22001aafa58c37475a122d268430a9534efbf78c97abb05ad03dbe56ebd124e4  usr/local/bin/x2-glxgears
+8d28527f2cc7ff5dbcaed08e402d96b19383da01842b852aa0a1be19f8275be7  usr/local/bin/x2-glxinfo

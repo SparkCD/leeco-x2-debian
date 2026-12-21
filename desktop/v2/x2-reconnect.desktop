@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Wi-Fi reconnect
+Exec=/usr/local/bin/x2-reconnect
+OnlyShowIn=XFCE;
+NoDisplay=true
+Terminal=false

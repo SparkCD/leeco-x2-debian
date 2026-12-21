@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: GPL-2.0-only
+&pmi8994_spmi_regulators {
+ x2_vdd_gfx: s2 {
+  regulator-name = "x2-vdd-gfx";
+  regulator-min-microvolt = <980000>;
+  regulator-max-microvolt = <1015000>;
+  regulator-enable-ramp-delay = <500>;
+ };
+};
+&mmcc { vdd-gfx-supply = <&x2_vdd_gfx>; };
+&gpu { status = "okay"; };
+&gpu_zap_shader { firmware-name = "qcom/msm8996/leeco-x2/a530_zap.mbn"; };
+&gpu_opp_table {
+ /delete-node/ opp-624000000;
+ /delete-node/ opp-560000000;
+ /delete-node/ opp-510000000;
+ /delete-node/ opp-401800000;
+ /delete-node/ opp-315000000;
+};

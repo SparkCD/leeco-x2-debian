@@ -15,6 +15,8 @@ chroot "$r" apt-get clean
 chroot "$r" apt-get --download-only -y --no-install-recommends install "${packages[@]}"
 cp "$r"/var/cache/apt/archives/*.deb "$dir/"
 cp "$p"/desktop/{install.sh,setup.sh,home.py} "$dir/"
-(cd "$dir"; sha256sum *.deb setup.sh home.py > SHA256SUMS)
+cp -r "$p/desktop/v2" "$dir/"
+cp -r "$p/out/"{gpu,x2_fg.ko,kernel.release} "$dir/v2/"
+(cd "$dir"; find . -type f ! -name SHA256SUMS -print0 |sort -z|xargs -0 sha256sum > SHA256SUMS)
 tar -C "$temp" -cf "$p/out/desktop.tar" x2-desktop
 sha256sum "$p/out/desktop.tar"

@@ -164,5 +164,10 @@ RestartSec=5
 [Install]
 WantedBy=multi-user.target
 UNIT
-systemctl daemon-reload
-systemctl enable --now x2-desktop
+if [ -d "$src/v2" ] && [ -s "$src/v2/x2_fg.ko" ]; then
+    bash "$src/v2/configure.sh"
+fi
+if [ "${X2_OFFLINE:-0}" != 1 ]; then
+    systemctl daemon-reload
+    systemctl enable --now x2-desktop
+fi

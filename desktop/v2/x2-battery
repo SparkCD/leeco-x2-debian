@@ -1,0 +1,7 @@
+#!/bin/sh
+n=$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null)
+case "$n" in ''|*[!0-9]*) echo '<txt> 电量 -- </txt>'; exit 0;; esac
+color='#9ee7cc'
+if [ "$n" -le 20 ]; then color='#ffce73'; fi
+if [ "$n" -le 10 ]; then color='#ff9086'; fi
+printf '<txt> <span foreground="%s" weight="bold">电量 %s%%</span> </txt><tool>电池剩余 %s%% · 每 30 秒更新</tool>\n' "$color" "$n" "$n"

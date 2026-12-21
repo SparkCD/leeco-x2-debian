@@ -1,0 +1,19 @@
+#!/bin/sh
+# NetworkManager skips private profiles without a logind desktop session.
+set -eu
+export LC_ALL=C
+test "$(id -un)" = x2
+for pause in 1 2 4 8; do
+ sleep "$pause"
+ state=$(nmcli -c no -g GENERAL.STATE device show wlp1s0 2>/dev/null || :)
+ case "$state" in
+  "100 "*|"40 "*|"50 "*|"60 "*|"70 "*|"80 "*|"90 "*) exit 0;;
+  "30 "*) break;;
+ esac
+done
+test "$(nmcli radio wifi)" = enabled || exit 0
+profiles=$(nmcli -c no -t -f UUID,TYPE,AUTOCONNECT,TIMESTAMP con show | awk -F: '$2=="802-11-wireless" && $3=="yes" && $4>0 {print $4,$1}' | sort -rn | cut -d' ' -f2)
+for uuid in $profiles; do
+ case "$(nmcli -c no -g GENERAL.STATE device show wlp1s0)" in "30 "*) ;; *) exit 0;; esac
+ nmcli -w 20 con up uuid "$uuid" ifname wlp1s0 >/dev/null 2>&1 && exit 0
+done

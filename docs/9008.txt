@@ -1,0 +1,10 @@
+LeEco Le Max 2 X2 PVT · Debian 13 ARM64 · 7.3.10-leeco-wifi1 · 9008 桌面版 v2
+仅用于解锁、引导链完好、原厂 UFS 分区表与下列布局完全一致的设备。没有进行真机 9008 握手或写入测试。
+重要：会覆盖整个 boot 和 system，含 Debian 的 /home、/root、已保存的无线密码与应用。请先保存需要的数据。没有 GPT、基带分区、userdata、TWRP 或引导链写入，无法修复这些分区。
+1. 解压到 NTFS 路径，至少留 6 GiB。用 PowerShell 执行 .\Verify.ps1 或在 Linux 执行 sha256sum -c SHA256SUMS。出错请停止。
+2. 先在 TWRP 确认型号、电量、解锁和布局。UFS LUN 4 每扇区 4096 字节。boot 从 43786 开始共 16384 个扇区，system 从 60170 开始共 1048576 个扇区。任何一项不符都不要刷。
+3. QFIL 使用 Flat Build、UFS 和已确认匹配的签名 Firehose。包内 ddr 和 lite 为原工作区候选加载器，未保证兼容。认证或握手失败请停止。禁止全盘擦除、重建分区。
+4. 仅加载 rawprogram4.xml 和空 patch4.xml。检查 4 段 system 和 1 段 boot 的地址及长度后，在允许丢失原内容的设备上才可执行 Download。
+5. 首次启动会进入中文 Xfce。先连接可信电脑，用 USB 串口 115200 8N1 登录 root，初始密码 leeco-x2。按提示再次输入当前密码，再输入两遍自定的新密码。改密前不要接入网络。桌面用户 x2 自动启动，未设置可登录口令。没有预置 Wi-Fi 网络。
+6. 如需排查显示，可在 root 终端创建 /etc/x2-force-software 后重启。主线未适配充电管理，请在 TWRP 核查电量和充电。
+说明及源码 https://github.com/SparkCD/leeco-x2-debian

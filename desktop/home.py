@@ -40,7 +40,8 @@ def activate(app):
     for i,(name,icon,cmd) in enumerate([
       ('文件','folder','thunar'),('终端','utilities-terminal','xfce4-terminal'),
       ('文本编辑','accessories-text-editor','mousepad'),('屏幕键盘','input-keyboard','/usr/local/bin/x2-keyboard ToggleVisible'),
-      ('应用程序','view-app-grid-symbolic','xfce4-appfinder'),('系统设置','preferences-system','xfce4-settings-manager')]):
+      ('应用程序','view-app-grid-symbolic','xfce4-appfinder'),('系统设置','preferences-system','xfce4-settings-manager'),
+      ('Wi-Fi','network-wireless','/usr/local/bin/x2-wifi')]):
         b=Gtk.Button()
         v=Gtk.Box(orientation=Gtk.Orientation.VERTICAL,spacing=10)
         im=Gtk.Image.new_from_icon_name(icon,Gtk.IconSize.DIALOG)

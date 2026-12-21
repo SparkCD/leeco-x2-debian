@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Wi-Fi
+Exec=/usr/local/bin/x2-wifi
+Icon=network-wireless
+Categories=Network;Settings;

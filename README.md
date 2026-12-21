@@ -1,60 +1,51 @@
-# 把乐视 Le Max 2 变成一台能触摸的 Debian 小电脑
+# 乐视 Le Max 2 上的 Debian 13 触屏桌面
 
-**X2 PVT · MSM8996 v3 · Debian 13 ARM64 · Linux 7.3.10 + 本地补丁**
+**X2 PVT · 骁龙 820 · ARM64 · Linux 7.3.10 + 本地补丁**
 
-从一台清空 Android、只剩 TWRP 能用的手机开始。现在按电源键可以从内置 UFS 启动 Debian，进入中文 Xfce，手指点开文件管理器，用底部键盘输入文字。最后一次重启后，机主在手机上确认可以输入。USB 仍然能独立登录，桌面出问题也有维护入口。
+从清空 Android 后反复卡在 LeEco 标志，到从 UFS 启动中文 Xfce。这台手机现在能触摸输入、打开应用、连接 Wi-Fi，并在顶栏显示电量。USB 串口保留为桌面故障时的维护入口。
 
-<table>
-<tr><td width="300"><img src="desktop/desktop-boot.jpg" width="288" alt="Xfce 中文主屏幕和 Onboard 底部键盘的 X11 截图"></td>
-<td>
+[下载 9008 桌面版 v2 分卷](https://github.com/SparkCD/leeco-x2-debian/tree/recovery-v2) · [合并、校验和恢复步骤](docs/recovery.md) · [完整适配过程](docs/bringup.md) · [四核到桌面防闪](docs/v2.md)
 
-**已在本机跑通**
+> **刷前必读**　仅适用于已解锁、分区布局完全匹配的 X2 PVT。刷写会覆盖 boot 和整个 system，包含 Debian 用户文件。没有在真机上进行 9008 恢复测试。已有可用 Debian 时优先按[内核升级说明](docs/upgrade.md)操作。
 
-<ul>
-<li>单通道 UFS 上的 ext4 根文件系统和 systemd</li>
-<li>Truly 双 DSI 命令模式面板，1440 × 2560，59 Hz 模式</li>
-<li>Synaptics X2-03-02、背光和 USB ACM</li>
-<li>中文界面、文件管理、终端、Mousepad 和 Onboard</li>
-</ul>
+## 首次登录
 
-**仍有局限**
+| 入口 | 桌面版 v2 的设置 |
+|---|---|
+| 触屏 | 自动进入普通用户 `x2` 的桌面 |
+| USB 串口 | 115200、8N1，用户名 **`root`**，公开初始密码 **`leeco-x2`** |
+| 首次登录 | 强制改密。按提示再输入当前密码，输入两次自己的新密码。输入时屏幕不显示字符 |
+| 脱离电脑 | 改密后打开「终端」，输入 `su -`，使用新密码 |
 
-<ul>
-<li>只有一个 CPU 运行，Xorg 走软件渲染，开机约一分钟</li>
-<li>未完成电池、充电、休眠、无线网络、音频、相机或蜂窝通信</li>
-<li>未配置拼音输入法，已验证字母输入</li>
-</ul>
+**请先在可信电脑上改密，再联网。** 密码仅适用于新版公开包。升级内核不会更改现有口令。此包不带预设 Wi-Fi、远程登录服务或真机账户数据。旧 `recovery` 分支是桌面安装前的历史快照，含设备数据和旧凭据散列，请勿将其作为新版分发。
+
+## 真机进展
+
+<table><tr><td width="285"><img src="desktop/desktop-boot.jpg" width="270" alt="早期触屏桌面和 Onboard 键盘"></td><td>
+
+| 项目 | 在开发机上的结果 |
+|---|---|
+| 系统 | UFS、ext4、systemd、USB ACM |
+| 显示、触摸 | Truly 双 DSI 1440 × 2560，59 Hz，Synaptics X2-03-02 |
+| 处理器 | 启动初期用单核，进桌面前自动启用全部四核 |
+| 图形 | Adreno 530、Freedreno、Glamor，保留软件渲染回退 |
+| 无线 | QCA6174，双频扫描，5 GHz 联网、重连、自动校时和 HTTPS |
+| 电量 | 只读百分比，每 30 秒刷新，已与 TWRP 对照 |
+| 桌面 | 中文 Xfce、Onboard、Wi-Fi 入口、Picom 整帧重绘 |
 
 </td></tr></table>
 
-图为 X11 画面。我们曾经拿到这张桌面截图，但手机仍显示内核日志。最终改用 DRM modesetting 接管扫描输出，再由机主确认屏幕真的刷新了。[查看这次排障](docs/desktop.md)
+上图是早期 X11 截图。实机后来新增了 Wi-Fi 和电量显示。下面是重启后截取的实际顶栏。
+
+![顶部电量与时钟](desktop/battery-panel.jpg)
+
+整帧重绘明显减轻了窗口局部闪烁，偶尔仍会闪。GPU 只启用低频档。充电管理、温度保护、深度休眠、音频、相机、蓝牙、蜂窝和拼音输入尚未完成。请在 TWRP 核查充电。当前 ramoops 占用 MBA 内存，重新规划前不要打开 modem remoteproc。
 
 ## 从哪里开始
 
-| 目标 | 建议顺序 |
-|---|---|
-| 了解从卡 Logo 到进入系统的过程 | [实验过程与证据](docs/bringup.md) → [桌面故障与修复](docs/desktop.md) |
-| 人或 AI 从零复现 | [交接与边界](AGENTS.md) → [构建、模拟和真机安装](docs/reproduce.md) → [安装桌面](docs/desktop.md) |
-| 在已安装的机器上升级内核 | [迁移补丁、编译、试启动和回滚](docs/upgrade.md) |
-| 找回桌面安装前的系统 | [9008 恢复指南](docs/recovery.md) → [私有 recovery 分支](https://github.com/SparkCD/leeco-x2-debian/tree/recovery) |
+1. 阅读[交接说明](AGENTS.md)和[启动排障](docs/bringup.md)，核对机型、板号、屏幕、PMIC 和 UFS。
+2. 按[构建与安装](docs/reproduce.md)验证 probe。进入 UFS 阶段前准备[新版所需固件](docs/v2.md)。
+3. 阅读[桌面故障记录](docs/desktop.md)和[新版复现步骤](docs/v2.md)。截图正常也可能是手机屏幕仍停在日志，最终要在真机点击验证。
+4. 升级时保留能启动的镜像，按[升级与回滚](docs/upgrade.md)重编电量模块并临时启动。9008 仅用于需要覆盖系统的恢复场景。
 
-## 先在电脑上试跑
-
-已装依赖的 Debian 13 主机可直接构建探测镜像。请使用 Linux 文件系统。先按[环境准备](docs/reproduce.md)取得 ARM64 静态 BusyBox。
-
-```bash
-bash tools/kernel.sh
-sudo bash tools/initrd.sh probe "$PWD/work/bb/usr/bin/busybox"
-python3 tools/pack.py
-python3 tools/inspect.py out/boot.img
-bash tools/qemu-probe.sh
-```
-
-看到 `X2_PROBE_READY` 表示入口和 RAM 用户空间可运行。QEMU virt 不模拟这台手机的外设。探测版没有安装逻辑，也没有免密 root shell。
-
-## 请先看风险
-
-- 本项目只实测过 X2 PVT 的一个硬件组合。先核对面板、板号、PMIC、引导器解锁状态、分区布局和可用的救援入口。别在其他骁龙 820 手机上照搬。
-- 当前 ramoops 占用了 MBA 内存区域，禁止在未重新规划内存前启用 modem remoteproc。低电量请进 TWRP 确认充电。
-- **请保持仓库私有。** recovery 分支含原机完整系统分区和口令校验值。分支没有独立访问控制。给其他 AI 时，只导出 main 的内容，例如 `git archive -o ../x2-source.zip main`，不要交出完整 .git 或认证信息。
-- 此仓库使用上游 Linux 源码和设备专用修改。没有宣称补丁已经合入上游。各源文件保留原有许可和署名。
+上游内核与本地修改保留各自许可和署名。本项目没有宣称改动已被上游接纳。

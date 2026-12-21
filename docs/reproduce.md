@@ -69,6 +69,8 @@ fastboot boot out/x2-probe.img
 
 ## 4. 仅首次创建全新根目录
 
+**v2 前置步骤**　按[固件清单](v2.md)运行 tools/firmware.sh。确认 out/gpu、out/firmware、out/x2_fg.ko 和 out/kernel.release 已生成。
+
 在同一个 Bash 会话中执行。脚本只操作电脑目录。root 密码在终端交互设置，不把密码写入源码。注意归档中含口令散列。WORK/rootfs 已存在时脚本会退出。
 
 ```bash
@@ -152,9 +154,13 @@ df -h /
 dmesg | grep -Ei 'X2 PLL|X2 init|RMI device|msmdrmfb|ufs'
 ```
 
-预期为 7.3.10-leeco-display1、systemd、目标 ext4、msmdrmfb 和 X2 init result 0。若失败，保存日志，先回 recovery，保留原 boot。若通过，按[持久化与回滚](upgrade.md)操作，再按[桌面安装](desktop.md)继续。
+预期为 7.3.10-leeco-wifi1、systemd、目标 ext4、msmdrmfb 和 X2 init result 0。若失败，保存日志，先回 recovery，保留原 boot。若通过，按[持久化与回滚](upgrade.md)操作，再按[桌面安装](desktop.md)继续。
 
-## 本次复现验证边界
+## 复现验证边界
+
+桌面版 v2 使用 27502600 字节的 Image 和 67381 字节的 DTB，DTB SHA-256 为 `dbb9974a08e34777ba8c1170d5ea4803056186374c91d39df5c7a1c230456b8b`。打包脚本已验证 Android v0 布局，QEMU 虚拟磁盘快照测试了登录及强制改密。详见[恢复说明](recovery.md)。
+
+### 历史基线 display1（未加入 GPU 和 Wi-Fi）
 
 重新解压校验后的 Linux 7.3.10，从空树应用仓库六处文件修改后编译通过。最终 .config 与实机树相同，Image 长度为 25485320 字节，DTB 长度为 65665 字节、SHA-256 为 `203528a5feeb81ae002990bed559402e4c08c2eeb1d469c2336c0b761f123fa2`，与原件完全一致。Image 包含构建时间和构建编号，未要求哈希相同。使用原 Image 和 DTB 时，新打包器输出的 Image.gz-dtb 与原件一致。新编译 Image 通过 QEMU RAM 探测。
 

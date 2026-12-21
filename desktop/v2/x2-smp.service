@@ -1,0 +1,14 @@
+[Unit]
+Description=Enable all four LeEco X2 CPU cores
+After=systemd-modules-load.service
+Before=x2-desktop.service
+ConditionPathExists=/etc/x2-debian
+
+[Service]
+Type=oneshot
+WorkingDirectory=/sys/devices/system/cpu
+ExecStart=/bin/sh -ec 'test "$$(cat present)" = 0-3; for i in 1 2 3; do if test "$$(cat cpu$$i/online)" = 0; then echo 1 > cpu$$i/online; fi; done; cat online; test "$$(cat online)" = 0-3'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

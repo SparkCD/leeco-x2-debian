@@ -1,0 +1,4 @@
+Command=/usr/local/bin/x2-battery
+UseLabel=0
+UpdatePeriod=30000
+Font=Sans Bold 14

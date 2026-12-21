@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+d=/usr/local/lib/x2-adreno
+if [ -d /sys/class/devfreq/b00000.gpu ] && [ -c /dev/dri/renderD128 ] && [ ! -e /etc/x2-force-software ]; then
+ mount --bind "$d/20-x2.conf" /etc/X11/xorg.conf.d/20-x2.conf
+ mount --bind "$d/x2-client" /usr/local/sbin/x2-client
+ echo 'X2: Adreno 530 desktop'
+else
+ echo 'X2: software desktop'
+fi
+exec /usr/local/sbin/x2-session

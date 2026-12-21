@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Picom
+TryExec=/usr/bin/picom
+Exec=/usr/bin/picom --config /dev/null --backend xrender --vsync --no-use-damage
+OnlyShowIn=XFCE;
+Terminal=false
+StartupNotify=false
